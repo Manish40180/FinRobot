@@ -3,8 +3,6 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-# Import your internal logic
-# Ensure these files exist in your 'backend' folder
 from backend.finrobot_service import analyze_company
 from backend.llm_agent import explain
 
@@ -79,6 +77,5 @@ def analyze(req: AnalyzeRequest):
 
 # --- SERVER START ---
 if __name__ == "__main__":
-    # Start the server on localhost:8000
-    # reload=True allows the server to restart automatically when you save code
+   
     uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True)
