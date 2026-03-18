@@ -3,44 +3,93 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="FinRobot AI-powered investment intelligence platform with stock analysis, portfolio management, and market sentiment.">
     <title>FinRobot | AI Investment Intelligence</title>
     <link rel="stylesheet" href="style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 <body>
     <div class="dashboard-wrapper">
         <header>
-            <div class="logo">Fin<span>Robot</span></div>
+            <div class="logo">Fin<span>Robot</span> <small style="font-size:11px; color:var(--text-secondary); font-weight:400;">v2.0</small></div>
             <div id="connection-status" class="status">System Online</div>
         </header>
 
         <main class="main-content">
+            <!-- ======================== SIDEBAR ======================== -->
             <section class="sidebar">
+
+                <!-- Single Stock Analysis -->
                 <div class="card">
-                    <h3>Market Analysis</h3>
+                    <h3>📊 Market Analysis</h3>
                     <p class="subtitle" style="color: var(--text-secondary); font-size: 0.85rem;">Global Ticker Support Active</p>
-                    <input type="text" id="companyInput" placeholder="e.g. AAPL, NVDA, TCS.NS" />
+                    <div class="autocomplete-wrapper" style="position:relative;">
+                        <input type="text" id="companyInput" placeholder="e.g. AAPL, NVDA, TCS.NS or type company name" autocomplete="off" />
+                        <div id="autocomplete-list" class="autocomplete-list hidden"></div>
+                    </div>
                     <button onclick="analyze()" id="analyzeBtn">Run AI Agent</button>
                 </div>
 
+                <!-- Performance Metrics -->
                 <div id="metrics-card" class="card hidden">
-                    <h3>Performance Metrics</h3>
-                    <div id="metrics-grid">
+                    <h3>📈 Performance Metrics</h3>
+                    <div id="metrics-grid"></div>
+                </div>
+
+                <!-- Sentiment Indicator -->
+                <div id="sentiment-card" class="card hidden">
+                    <h3>🧠 Market Sentiment</h3>
+                    <div id="sentiment-content"></div>
+                </div>
+
+                <!-- Company Comparison -->
+                <div class="card">
+                    <h3>⚖️ Company Comparison</h3>
+                    <p class="subtitle" style="color: var(--text-secondary); font-size: 0.85rem;">Compare two stocks side-by-side</p>
+                    <input type="text" id="compare1" placeholder="Stock 1 (e.g. AAPL)" />
+                    <input type="text" id="compare2" placeholder="Stock 2 (e.g. MSFT)" />
+                    <button onclick="compareCompanies()" id="compareBtn">Compare Stocks</button>
+                </div>
+
+                <!-- Portfolio Builder -->
+                <div class="card">
+                    <h3>💼 Portfolio Builder</h3>
+                    <p class="subtitle" style="color: var(--text-secondary); font-size: 0.85rem;">Build and analyze your portfolio</p>
+                    <div id="portfolio-assets">
+                        <div class="portfolio-row">
+                            <input type="text" class="portfolio-symbol" placeholder="Symbol" />
+                            <input type="number" class="portfolio-weight" placeholder="Weight" step="0.05" min="0" max="1" />
+                            <button class="remove-asset-btn" onclick="removeAssetRow(this)" title="Remove">✕</button>
                         </div>
+                        <div class="portfolio-row">
+                            <input type="text" class="portfolio-symbol" placeholder="Symbol" />
+                            <input type="number" class="portfolio-weight" placeholder="Weight" step="0.05" min="0" max="1" />
+                            <button class="remove-asset-btn" onclick="removeAssetRow(this)" title="Remove">✕</button>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:8px; margin-top:10px;">
+                        <button onclick="addAssetRow()" style="flex:1; background:rgba(59,130,246,0.2); color:var(--accent);">+ Add Asset</button>
+                        <button onclick="analyzePortfolio()" style="flex:1;" id="portfolioBtn">Analyze</button>
+                    </div>
                 </div>
             </section>
 
+            <!-- REPORT AREA -->
             <section class="report-area">
+                <!-- Placeholder -->
                 <div id="placeholder-text">
                     <div class="icon-pulse" style="font-size: 3rem; margin-bottom: 20px;">📊</div>
                     <h2>Awaiting Intelligence Input</h2>
                     <p>Enter a company symbol to generate a live AI investment report.</p>
                 </div>
                 
+                <!-- Loader -->
                 <div id="loader" class="loader hidden">
                     <div class="spinner"></div>
                     <p>AI Agents are scanning Yahoo Finance...</p>
                 </div>
 
+                <!-- Analysis Result -->
                 <div id="result" class="result-card hidden">
                     <div class="report-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px;">
                         <h2 id="report-title" style="margin: 0;">Analysis Report</h2>
@@ -48,6 +97,30 @@
                     </div>
                     <div id="live-price" style="font-size: 1.5rem; font-weight: bold; color: var(--accent); margin-bottom: 20px;"></div>
                     <div id="explanation-text" style="line-height: 1.6; color: var(--text-primary);"></div>
+                </div>
+
+                <!-- Stock Chart -->
+                <div id="chart-card" class="chart-container hidden">
+                    <h3>📉 Price History (1Y)</h3>
+                    <canvas id="stockChart"></canvas>
+                </div>
+
+                <!-- Comparison Result -->
+                <div id="comparison-result" class="result-card hidden">
+                    <h2 style="margin-bottom:20px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom:15px;">⚖️ Comparison Report</h2>
+                    <div id="comparison-content"></div>
+                </div>
+
+                <!-- Portfolio Result -->
+                <div id="portfolio-result" class="result-card hidden">
+                    <h2 style="margin-bottom:20px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom:15px;">💼 Portfolio Analysis</h2>
+                    <div id="portfolio-content"></div>
+                </div>
+
+                <!-- Rebalancing Suggestions -->
+                <div id="rebalance-result" class="result-card hidden">
+                    <h2 style="margin-bottom:20px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom:15px;">🔄 Rebalancing Suggestions</h2>
+                    <div id="rebalance-content"></div>
                 </div>
             </section>
         </main>

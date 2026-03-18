@@ -6,6 +6,7 @@
     --text-secondary: #94a3b8;
     --success: #10b981;
     --danger: #ef4444;
+    --warning: #fbbf24;
 }
 
 body {
@@ -16,7 +17,6 @@ body {
     background-size: 400% 400%;
     animation: gradientShift 15s ease infinite;
     color: var(--text-primary);
-    /* Changed to min-height to allow content to push the page if needed */
     min-height: 100vh;
     overflow-x: hidden;
 }
@@ -30,13 +30,13 @@ body {
 .dashboard-wrapper {
     display: flex;
     flex-direction: column;
-    height: 100vh; /* Keeps the wrapper at screen height */
+    min-height: 100vh;
     padding: 20px;
     box-sizing: border-box;
 }
 
 header {
-    flex-shrink: 0; /* Prevents header from shrinking */
+    flex-shrink: 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -75,26 +75,22 @@ header {
 
 .main-content {
     display: grid;
-    grid-template-columns: 350px 1fr;
+    grid-template-columns: 380px 1fr;
     gap: 20px;
     margin-top: 20px;
-    /* Takes up remaining space after header */
     flex-grow: 1;
     min-height: 0; 
 }
 
-/* SIDEBAR FIX: Allow internal scrolling so cards aren't cut off */
 .sidebar {
     display: flex;
     flex-direction: column;
     overflow-y: auto;
-    padding-right: 10px; /* Space for scrollbar */
+    padding-right: 10px;
+    max-height: calc(100vh - 100px);
 }
 
-/* Custom Scrollbar for the Sidebar */
-.sidebar::-webkit-scrollbar {
-    width: 4px;
-}
+.sidebar::-webkit-scrollbar { width: 4px; }
 .sidebar::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.1);
     border-radius: 10px;
@@ -105,10 +101,10 @@ header {
     backdrop-filter: blur(12px);
     border: 1px solid rgba(255,255,255,0.1);
     border-radius: 16px;
-    padding: 20px; /* Slightly reduced padding to save space */
+    padding: 20px;
     margin-bottom: 20px;
-    transition: transform 0.3s ease;
-    flex-shrink: 0; /* Prevents cards from squishing */
+    transition: transform 0.3s ease, border-color 0.3s ease;
+    flex-shrink: 0;
 }
 
 .card:hover {
@@ -122,9 +118,10 @@ input {
     padding: 12px;
     border-radius: 8px;
     color: white;
-    margin: 15px 0;
+    margin: 8px 0;
     box-sizing: border-box;
     transition: border 0.3s;
+    font-size: 14px;
 }
 
 input:focus {
@@ -142,6 +139,7 @@ button {
     font-weight: 700;
     cursor: pointer;
     transition: all 0.3s ease;
+    font-size: 14px;
 }
 
 button:hover {
@@ -149,7 +147,13 @@ button:hover {
     box-shadow: 0 10px 20px -10px var(--accent);
 }
 
-/* REPORT AREA FIX: Fixed height matching main content */
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
 .report-area {
     background: var(--card-bg);
     border-radius: 16px;
@@ -157,7 +161,7 @@ button:hover {
     padding: 40px;
     overflow-y: auto;
     position: relative;
-    height: calc(100% - 40px); /* Fill grid height */
+    max-height: calc(100vh - 100px);
 }
 
 .loader {
@@ -165,7 +169,7 @@ button:hover {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    height: 100%;
+    min-height: 200px;
     gap: 15px;
 }
 
@@ -186,11 +190,17 @@ button:hover {
 
 .metric-item {
     background: rgba(0,0,0,0.3);
-    padding: 12px; /* Slightly reduced to help visibility */
+    padding: 12px;
     border-radius: 12px;
     margin-top: 10px;
     border: 1px solid rgba(255,255,255,0.05);
+    transition: background 0.3s;
 }
+
+.metric-item:hover {
+    background: rgba(0,0,0,0.5);
+}
+
 .metric-value { font-size: 18px; font-weight: bold; color: var(--accent); margin-top: 4px; }
 
 #decision-badge {
@@ -203,5 +213,345 @@ button:hover {
     letter-spacing: 1px;
 }
 
-.buy-bg { background: var(--success); box-shadow: 0 0 15px var(--success); }
-.sell-bg { background: var(--danger); box-shadow: 0 0 15px var(--danger); }
+.buy-bg { background: var(--success); box-shadow: 0 0 15px var(--success); color: #fff; }
+.sell-bg { background: var(--danger); box-shadow: 0 0 15px var(--danger); color: #fff; }
+.hold-bg { background: var(--warning); color: #000; }
+
+.text-success { color: var(--success); }
+.text-danger { color: var(--danger); }
+
+/* ============================================================
+   AUTOCOMPLETE
+   ============================================================ */
+
+.autocomplete-wrapper {
+    position: relative;
+}
+
+.autocomplete-list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: rgba(15, 23, 42, 0.97);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    border-radius: 0 0 10px 10px;
+    max-height: 220px;
+    overflow-y: auto;
+    z-index: 100;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+}
+
+.autocomplete-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    transition: background 0.2s;
+    font-size: 13px;
+}
+
+.autocomplete-item:hover {
+    background: rgba(59, 130, 246, 0.15);
+}
+
+.autocomplete-item:last-child {
+    border-bottom: none;
+}
+
+.ac-symbol {
+    font-weight: 700;
+    color: var(--accent);
+    min-width: 70px;
+    font-family: 'Courier New', monospace;
+}
+
+.ac-name {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+/* ============================================================
+   CHART
+   ============================================================ */
+
+.chart-container {
+    background: var(--card-bg);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 24px;
+    margin-top: 20px;
+    height: 320px;
+    position: relative;
+}
+
+.chart-container h3 {
+    margin: 0 0 16px 0;
+    font-size: 1rem;
+}
+
+.chart-container canvas {
+    max-height: 260px;
+}
+
+/* ============================================================
+   COMPARISON TABLE
+   ============================================================ */
+
+.comparison-table {
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.comp-header {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr;
+    padding: 14px 18px;
+    background: rgba(59, 130, 246, 0.1);
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.comp-header.comp-header-4 {
+    grid-template-columns: 1.2fr 0.8fr 1fr 1fr;
+}
+
+.comp-row {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr;
+    padding: 12px 18px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    font-size: 13px;
+    transition: background 0.2s;
+}
+
+.comp-row:hover {
+    background: rgba(255,255,255,0.03);
+}
+
+/* 4-column layout for portfolio asset breakdown */
+.portfolio-content .comp-header,
+#portfolio-content .comp-header {
+    grid-template-columns: 1.2fr 0.8fr 1fr 1fr;
+}
+
+#portfolio-content .comp-row {
+    grid-template-columns: 1.2fr 0.8fr 1fr 1fr;
+}
+
+.winner-highlight {
+    color: var(--success);
+}
+
+.mini-badge {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.winner-banner {
+    margin-top: 20px;
+    padding: 16px;
+    background: rgba(59, 130, 246, 0.1);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    border-radius: 12px;
+    text-align: center;
+    font-size: 1.1rem;
+}
+
+/* ============================================================
+   SENTIMENT
+   ============================================================ */
+
+.sentiment-indicator {
+    padding: 4px 0;
+}
+
+.sentiment-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.sentiment-icon {
+    font-size: 1.8rem;
+}
+
+.sentiment-bar-track {
+    width: 100%;
+    height: 6px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.sentiment-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.8s ease;
+}
+
+/* ============================================================
+   PORTFOLIO
+   ============================================================ */
+
+.portfolio-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 36px;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.portfolio-row input {
+    margin: 0;
+}
+
+.remove-asset-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    background: rgba(239, 68, 68, 0.2);
+    color: var(--danger);
+    border-radius: 6px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.remove-asset-btn:hover {
+    background: rgba(239, 68, 68, 0.4);
+    transform: none;
+    box-shadow: none;
+}
+
+.portfolio-metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.portfolio-metric-card {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    transition: background 0.3s;
+}
+
+.portfolio-metric-card:hover {
+    background: rgba(0,0,0,0.5);
+}
+
+.pm-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.pm-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--accent);
+}
+
+/* ============================================================
+   REBALANCING
+   ============================================================ */
+
+.rebalance-suggestion {
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 10px;
+    transition: all 0.3s ease;
+}
+
+.rebalance-suggestion:hover {
+    border-color: rgba(59, 130, 246, 0.3);
+    transform: translateX(4px);
+}
+
+.reb-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 1rem;
+}
+
+.reb-weights {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.reb-action {
+    font-size: 12px;
+    color: var(--text-secondary);
+    padding: 6px 0 0 0;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    margin-top: 6px;
+}
+
+.advice-box {
+    margin-top: 16px;
+    padding: 16px;
+    background: rgba(59, 130, 246, 0.08);
+    border: 1px solid rgba(59, 130, 246, 0.2);
+    border-radius: 12px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+/* ============================================================
+   RESULT CARDS
+   ============================================================ */
+
+.result-card {
+    margin-bottom: 20px;
+}
+
+.result-card h2 {
+    font-size: 1.3rem;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+
+@media (max-width: 900px) {
+    .main-content {
+        grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+        max-height: none;
+    }
+
+    .report-area {
+        max-height: none;
+    }
+
+    .portfolio-metrics-grid {
+        grid-template-columns: 1fr;
+    }
+}
